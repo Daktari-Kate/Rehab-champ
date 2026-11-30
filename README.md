@@ -1,6 +1,6 @@
 # Rehab Champ
 
-A private companion app for recovering from an Achilles tendon rupture. It tells you what today's rehab session is, makes logging it quick, and shows your progress across a 12-month recovery.
+A private companion app for recovering from an Achilles tendon rupture or hip replacement. It tells you what today's rehab session is, makes logging it quick, and shows your progress across a 12-month recovery.
 
 > We're sorry you need this app. We know it's a long, slow recovery, and faithful rehab makes all the difference. You've got one shot at getting this right, so Rehab Champ is here to cheer you on.
 
