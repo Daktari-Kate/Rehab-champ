@@ -137,6 +137,15 @@
   .day-chip:disabled { opacity: 0.45; cursor: default; }
   .daily-msg { color: #C2570C; font-size: 16px; font-weight: 600; font-style: italic; line-height: 1.4; margin-bottom: 16px; }
   .plan-card { border: 2px dashed var(--accent); background: var(--accent-soft); }
+  .cond-choice {
+    display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+    padding: 14px; margin-top: 8px; border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--card); cursor: pointer; font-family: inherit; color: var(--text);
+  }
+  .cond-choice.on { border: 2px solid var(--accent); background: var(--accent-soft); }
+  .cond-choice .ico { font-size: 28px; }
+  .prec-card { border: 2px solid #EF9F27; background: var(--amber-soft); }
+  .prec-card h2, .prec-card li { color: var(--amber); }
   nav {
     position: fixed; bottom: 0; left: 0; right: 0;
     max-width: 480px; margin: 0 auto;
@@ -169,9 +178,10 @@
   </div>
   <p class="daily-msg" id="daily-msg"></p>
   <div id="plan-prompt"></div>
+  <div id="precautions-card"></div>
 
   <div class="card">
-    <h2>How's the leg?</h2>
+    <h2 id="pain-title">How's the leg?</h2>
     <div class="slider-row">
       <label for="pain">Pain</label>
       <input type="range" id="pain" min="0" max="10" step="1" value="0"
@@ -298,10 +308,31 @@
       </select>
     </div>
     <div class="field">
-      <label for="injured-side">Injured Achilles</label>
+      <label>Program</label>
+      <p id="program-name" style="font-size:15px;"></p>
+    </div>
+    <div class="field">
+      <label for="injured-side" id="settings-side-label">Affected side</label>
       <select id="injured-side" onchange="saveSide(this.value)">
         <option value="left">Left</option><option value="right">Right</option>
       </select>
+    </div>
+    <div id="settings-hip" hidden>
+      <div class="field">
+        <label for="hip-approach">Surgical approach</label>
+        <select id="hip-approach" onchange="saveApproach(this.value)">
+          <option value="unknown">Not sure</option>
+          <option value="posterior">Posterior</option>
+          <option value="anterior">Anterior</option>
+          <option value="lateral">Lateral</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="hip-precautions">Hip precautions reminder on Today</label>
+        <select id="hip-precautions" onchange="savePrecautions(this.value === 'on')">
+          <option value="on">Showing</option><option value="off">Off (lifted, or none given)</option>
+        </select>
+      </div>
     </div>
     <div class="field">
       <label for="surgery-date">Surgery date</label>
@@ -353,17 +384,40 @@
     </ul>
   </div>
   <div class="card">
+    <h2>What are you recovering from?</h2>
+    <div id="condition-choices"></div>
+  </div>
+  <div class="card" id="welcome-form" hidden>
     <div class="field">
       <label for="welcome-name">What should we call you? (optional)</label>
       <input type="text" id="welcome-name" autocomplete="given-name">
     </div>
     <div class="field">
-      <label>Which Achilles did you injure?</label>
+      <label id="welcome-side-label">Which side?</label>
       <div class="day-chips">
         <button class="day-chip" id="side-left" style="min-height:48px; font-size:15px;" onclick="pickSide('left')">Left</button>
         <button class="day-chip" id="side-right" style="min-height:48px; font-size:15px;" onclick="pickSide('right')">Right</button>
       </div>
-      <p class="faint" style="margin-top:6px;">The program will call the other one your right/left (unaffected) leg where it needs to.</p>
+      <p class="faint" style="margin-top:6px;">The program will say left or right where it matters.</p>
+    </div>
+    <div id="welcome-hip" hidden>
+      <div class="field">
+        <label for="welcome-approach">Surgical approach (it’s in your discharge letter — or ask your team)</label>
+        <select id="welcome-approach">
+          <option value="unknown">Not sure</option>
+          <option value="posterior">Posterior (from the back)</option>
+          <option value="anterior">Anterior (from the front)</option>
+          <option value="lateral">Lateral (from the side)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Did your team give you hip precautions (movements to avoid)?</label>
+        <div class="day-chips">
+          <button class="day-chip" id="prec-yes" style="min-height:48px; font-size:15px;" onclick="pickPrecautions(true)">Yes</button>
+          <button class="day-chip" id="prec-no" style="min-height:48px; font-size:15px;" onclick="pickPrecautions(false)">No</button>
+        </div>
+        <p class="faint" style="margin-top:6px;">If yes, the app keeps a reminder on Today until your team lifts them.</p>
+      </div>
     </div>
     <div class="field">
       <label>Show weights in</label>
@@ -379,10 +433,11 @@
     <p class="faint" id="welcome-err" style="color: var(--amber);"></p>
     <button class="btn primary" onclick="finishWelcome()">Let’s go</button>
   </div>
+  <p class="faint" style="margin-bottom:10px;">More programs will be added over time.</p>
   <p class="faint">The program here follows one physio’s plan. Check every phase with your own physio — you can change the phase any time on the Program tab.</p>
   <div class="card" id="welcome-about" style="margin-top: 16px;">
     <h2>About</h2>
-    <p class="muted" style="line-height: 1.5;">Rehab Champ was designed by Dr Kate Taylor when she injured her Achilles. She is a digital health Founder, so this app has been designed based on clinical evidence and best practice — but you tailor the program based on your physiotherapist’s advice.</p>
+    <p class="muted" style="line-height: 1.5;">Rehab Champ was designed by Dr Kate Taylor when she injured her Achilles. She is a digital health Founder, so each program has been designed based on clinical evidence and best practice — but you tailor it based on your physiotherapist’s advice.</p>
     <p class="muted" style="line-height: 1.5; margin-top: 8px;">The app is also built with privacy by design. All your data stays on your phone — nothing is sent anywhere.</p>
   </div>
 </section>
@@ -396,7 +451,7 @@
 </nav>
 
 <script>
-const APP_VERSION = '1.16 — 25 Nov 2026';
+const APP_VERSION = '2.0.1 — 30 Nov 2026';
 
 // ---------- Storage helpers (localStorage for now; IndexedDB upgrade planned) ----------
 const store = {
@@ -412,6 +467,9 @@ const dateKey = d => d.getFullYear() + '-'
   + String(d.getMonth() + 1).padStart(2, '0') + '-'
   + String(d.getDate()).padStart(2, '0');
 const todayKey = () => dateKey(new Date());
+// The reverse: read a 'YYYY-MM-DD' key as LOCAL midnight. new Date('YYYY-MM-DD') on its own
+// means UTC midnight, which shifts day counts by a day in timezones away from UTC.
+const parseDay = k => new Date(k + 'T00:00:00');
 
 // ---------- Settings ----------
 const DEFAULT_SURGERY = '2026-06-26';
@@ -437,6 +495,22 @@ function userName() { return store.get('name', ''); }
 function injuredSide() { return store.get('side', 'left'); }
 function saveSide(v) { store.set('side', v); buildProgram(); render(); }
 function saveName(v) { store.set('name', v.trim()); render(); }
+// Which rehab program this phone runs. Everyone who installed before programs existed
+// was on Achilles, so that's the default when nothing is stored.
+function conditionId() { const c = store.get('condition', 'achilles'); return CONDITIONS[c] ? c : 'achilles'; }
+function cond() { return CONDITIONS[conditionId()]; }
+function hipApproach() { return store.get('approach', 'unknown'); }
+function saveApproach(v) { store.set('approach', v); render(); }
+function precautionsOn() { return conditionId() === 'hip' && store.get('precautions', false) === true; }
+function savePrecautions(on) { store.set('precautions', on); render(); }
+function liftPrecautions() {
+  if (!confirm('Has your surgical team told you the hip precautions no longer apply?')) return;
+  store.set('precautions', false);
+  const events = store.get('events', []);
+  events.push({ date: todayKey(), type: 'note', label: '✅ Hip precautions lifted' });
+  store.set('events', events);
+  render();
+}
 // First run: anyone with no saved data sees the welcome screen. Anyone who already
 // has data (e.g. before this screen existed) is marked as onboarded and skips it.
 function needsWelcome() {
@@ -444,30 +518,62 @@ function needsWelcome() {
   if (Object.keys(localStorage).some(k => k.startsWith('rc_'))) { store.set('onboarded', true); return false; }
   return true;
 }
-let welcomeSide = null;
+let welcomeCondition = null, welcomeSide = null, welcomeUnit = null, welcomePrecautions = null;
+function renderConditionChoices() {
+  const box = document.getElementById('condition-choices');
+  box.innerHTML = '';
+  Object.values(CONDITIONS).forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'cond-choice' + (welcomeCondition === c.id ? ' on' : '');
+    b.innerHTML = '<span class="ico">' + c.icon + '</span><span><b>' + c.label + '</b>'
+      + '<span class="faint" style="display:block; margin-top:2px;">' + c.blurb + '</span></span>';
+    b.onclick = () => pickCondition(c.id);
+    box.appendChild(b);
+  });
+}
+function pickCondition(id) {
+  welcomeCondition = id;
+  const c = CONDITIONS[id];
+  renderConditionChoices();
+  document.getElementById('welcome-form').hidden = false;
+  document.getElementById('welcome-side-label').textContent = c.sideQuestion;
+  document.getElementById('welcome-hip').hidden = id !== 'hip';
+  document.getElementById('welcome-err').textContent = '';
+}
 function pickSide(v) {
   welcomeSide = v;
   ['left', 'right'].forEach(x => document.getElementById('side-' + x).classList.toggle('on', x === v));
 }
-let welcomeUnit = null;
 function pickUnit(v) {
   welcomeUnit = v;
   ['kg', 'lb'].forEach(x => document.getElementById('unit-' + x).classList.toggle('on', x === v));
 }
+function pickPrecautions(v) {
+  welcomePrecautions = v;
+  document.getElementById('prec-yes').classList.toggle('on', v === true);
+  document.getElementById('prec-no').classList.toggle('on', v === false);
+}
 function finishWelcome() {
   const date = document.getElementById('welcome-surgery').value;
   const err = document.getElementById('welcome-err');
-  if (!welcomeSide) { err.textContent = 'Please choose which Achilles was injured.'; return; }
+  if (!welcomeCondition) { err.textContent = 'Please choose what you\u2019re recovering from.'; return; }
+  if (!welcomeSide) { err.textContent = 'Please choose which side.'; return; }
+  if (welcomeCondition === 'hip' && welcomePrecautions === null) { err.textContent = 'Please say whether you were given hip precautions.'; return; }
   if (!welcomeUnit) { err.textContent = 'Please choose kg or lbs.'; return; }
   if (!date) { err.textContent = 'Please choose your surgery date \u2014 it sets your week number.'; return; }
   if (date > todayKey()) { err.textContent = 'That date is in the future \u2014 please check it.'; return; }
+  store.set('condition', welcomeCondition);
   store.set('side', welcomeSide);
   store.set('unit', welcomeUnit);
   store.set('sports', []);
-  buildProgram();
+  if (welcomeCondition === 'hip') {
+    store.set('approach', document.getElementById('welcome-approach').value);
+    store.set('precautions', welcomePrecautions);
+  }
   store.set('surgery', date);
   store.set('name', document.getElementById('welcome-name').value.trim());
   store.set('onboarded', true);
+  buildProgram();
   showScreen('today');
   render();
 }
@@ -499,7 +605,7 @@ const GENERIC_SPORT_ITEMS = [
   { id: 'st5', name: 'Controlled → full play', dose: 'stage 5' },
 ];
 
-const PROGRAM_TEMPLATE = [
+const ACHILLES_TEMPLATE = [
   {
     num: 1, name: 'Protection', weeks: 'Weeks 0–2',
     goals: 'Protect the repair, manage swelling, keep the rest of you strong — including the {good} leg, which carries elevated rupture risk and is the reference for all later symmetry tests.',
@@ -674,6 +780,204 @@ const PROGRAM_TEMPLATE = [
   },
 ];
 
+// ---------- Hip replacement program (DRAFT from NICE NG157, ERAS Society, PRT reviews —
+// see 04-HIP-PROGRAM.md; every phase to be confirmed by the person's own physio) ----------
+// Id convention kept from Achilles: sessions whose id contains '-gym' colour the heat-map
+// green, '-pool' blue.
+const HIP_SPORT_ITEMS = [
+  { id: 'st1', name: 'Basic movements only, short and easy', dose: 'stage 1' },
+  { id: 'st2', name: 'Short sessions at an easy pace', dose: 'stage 2' },
+  { id: 'st3', name: 'Build duration and how often', dose: 'stage 3' },
+  { id: 'st4', name: 'Back to your normal intensity', dose: 'stage 4' },
+  { id: 'st5', name: 'Any higher-impact or contact parts — only after asking your surgeon', dose: 'stage 5' },
+];
+const HIP_TEMPLATE = [
+  {
+    num: 1, name: 'Early recovery', weeks: 'Weeks 0–2',
+    goals: 'Walk safely with your frame or crutches, manage pain and swelling, keep your blood moving, and protect the new {injured} hip — following any precautions your team gave you.',
+    exit: ['Walking safely indoors with your walking aid', 'Getting in and out of bed, a chair and the toilet on your own', 'Wound healing well (clips or stitches checked)'],
+    sessions: [
+      { id: 'h1-am', icon: '🩺', name: 'Activation — set 1', slot: 'morning', freq: 'daily', perWeek: 7, items: [
+        { id: 'ankle', name: 'Ankle pumps', dose: '3 × 20' },
+        { id: 'quad',  name: 'Quad sets (press knee down, hold 5s)', dose: '3 × 10' },
+        { id: 'glute', name: 'Glute squeezes (hold 5s)', dose: '3 × 10' },
+        { id: 'heel',  name: 'Heel slides, {injured} leg (keep hip below 90°)', dose: '3 × 10' },
+        { id: 'abd',   name: 'Lying: slide {injured} leg out to the side and back', dose: '3 × 10' },
+      ]},
+      { id: 'h1-walk', icon: '🚶', name: 'Walking practice', slot: 'anytime', freq: 'daily', perWeek: 7, items: [
+        { id: 'walk', name: 'Short walks with your walking aid — little and often', dose: '5–10 min, 3–4×/day' },
+        { id: 'sts',  name: 'Sit-to-stand from a high chair, pushing up with your arms', dose: '3 × 5' },
+      ]},
+      { id: 'h1-pm', icon: '☀️', name: 'Activation — set 2', slot: 'afternoon', freq: 'daily', perWeek: 7, items: [
+        { id: 'ankle', name: 'Ankle pumps', dose: '3 × 20' },
+        { id: 'quad',  name: 'Quad sets', dose: '3 × 10' },
+        { id: 'glute', name: 'Glute squeezes', dose: '3 × 10' },
+        { id: 'heel',  name: 'Heel slides, {injured} leg (keep hip below 90°)', dose: '3 × 10' },
+      ]},
+      { id: 'h1-upper-gym', icon: '💪', name: 'Seated upper body', slot: 'anytime', freq: '3×/week', perWeek: 3, items: [
+        { id: 'press', name: 'Seated overhead press (dumbbells or water bottles)', dose: '3 × 10', load: 'kg' },
+        { id: 'row',   name: 'Seated band rows', dose: '3 × 12', load: 'band' },
+        { id: 'raise', name: 'Seated arm raises to the side', dose: '3 × 10' },
+      ]},
+      { id: 'h1-bed', icon: '🌙', name: 'Activation — set 3', slot: 'bedtime', freq: 'daily', perWeek: 7, items: [
+        { id: 'ankle', name: 'Ankle pumps', dose: '3 × 20' },
+        { id: 'quad',  name: 'Quad sets', dose: '3 × 10' },
+        { id: 'glute', name: 'Glute squeezes', dose: '3 × 10' },
+      ]},
+    ],
+  },
+  {
+    num: 2, name: 'Building strength', weeks: 'Weeks 2–6',
+    goals: 'Build hip strength and walking stamina, and step down your walking aid when your physio says (frame → two crutches → one stick). Some aching after exercise is normal; it should settle within a couple of hours.',
+    exit: ['Walking 10–15 minutes with one stick or none', 'Stairs one at a time, using a rail', 'Standing up from a chair without using your hands'],
+    sessions: [
+      { id: 'h2-am', icon: '🩺', name: 'Morning activation', slot: 'morning', freq: 'daily', perWeek: 7, items: [
+        { id: 'ankle', name: 'Ankle pumps', dose: '3 × 20' },
+        { id: 'quad',  name: 'Quad sets', dose: '3 × 10' },
+        { id: 'glute', name: 'Glute squeezes', dose: '3 × 10' },
+        { id: 'heel',  name: 'Heel slides, {injured} leg (keep hip below 90°)', dose: '3 × 10' },
+      ]},
+      { id: 'h2-strength', icon: '🦵', name: 'Hip strength', slot: 'anytime', freq: 'daily', perWeek: 7, items: [
+        { id: 'sabd',   name: 'Standing hip abduction, holding a worktop', dose: '3 × 10' },
+        { id: 'sext',   name: 'Standing hip extension, holding a worktop', dose: '3 × 10' },
+        { id: 'knee',   name: 'Standing knee raises (hip below 90°)', dose: '3 × 10' },
+        { id: 'bridge', name: 'Bridges', dose: '3 × 10' },
+        { id: 'sts',    name: 'Sit-to-stand', dose: '3 × 10', load: 'bw+' },
+        { id: 'mini',   name: 'Mini squats, holding a worktop', dose: '3 × 10' },
+      ]},
+      { id: 'h2-balance', icon: '🧘', name: 'Balance', slot: 'anytime', freq: 'daily', perWeek: 7, items: [
+        { id: 'shift', name: 'Side-to-side weight shifts, holding support', dose: '3 × 30s' },
+        { id: 'feet',  name: 'Stand with feet together, support within reach', dose: '3 × 30s' },
+      ]},
+      { id: 'h2-walk', icon: '🚶', name: 'Walking', slot: 'anytime', freq: 'daily', perWeek: 7, items: [
+        { id: 'walk', name: 'Walk — build up gradually', dose: '10–20 min, 2–3×/day' },
+      ]},
+      { id: 'h2-bike-gym', needsClearance: true, clearanceKey: 'bike', icon: '🚴', name: 'Exercise bike — seat high, no resistance (once cleared)', slot: 'anytime', freq: '3×/week', perWeek: 3, items: [
+        { id: 'bike', name: 'Stationary bike, easy pedalling', dose: '10–15 min' },
+      ]},
+      { id: 'h2-upper-gym', icon: '💪', name: 'Upper body', slot: 'anytime', freq: '2×/week', perWeek: 2, items: [
+        { id: 'press', name: 'Overhead press', dose: '3 × 10', load: 'kg' },
+        { id: 'row',   name: 'Band rows', dose: '3 × 12', load: 'band' },
+      ]},
+      { id: 'h2-bed', icon: '🌙', name: 'Bedtime activation', slot: 'bedtime', freq: 'daily', perWeek: 7, items: [
+        { id: 'ankle', name: 'Ankle pumps', dose: '3 × 20' },
+        { id: 'quad',  name: 'Quad sets', dose: '3 × 10' },
+        { id: 'glute', name: 'Glute squeezes', dose: '3 × 10' },
+      ]},
+    ],
+  },
+  {
+    num: 3, name: 'Back to everyday life', weeks: 'Weeks 6–12',
+    goals: 'Walk without an aid and without a limp, build strength with progressively heavier exercise, and get back to everyday activities. Strength training is where the evidence is strongest — add load gradually.',
+    exit: ['Walking 30 minutes outdoors without an aid or a limp', 'Stairs step-over-step', 'Standing on the {injured} leg for 10+ seconds'],
+    sessions: [
+      { id: 'h3-daily', icon: '🦵', name: 'Daily strength & balance', slot: 'anytime', freq: 'daily', perWeek: 7, items: [
+        { id: 'sabd',   name: 'Side-lying hip abduction', dose: '3 × 10', load: 'kg' },
+        { id: 'bridge', name: 'Bridges → single-leg bridges', dose: '3 × 10' },
+        { id: 'sts',    name: 'Sit-to-stand from a lower chair', dose: '3 × 10', load: 'bw+' },
+        { id: 'sls',    name: 'Stand on the {injured} leg, support within reach', dose: '3 × 30s' },
+        { id: 'calf',   name: 'Heel raises', dose: '3 × 15' },
+      ]},
+      { id: 'h3-gym', icon: '🏋️', name: 'Gym — progressive strength', slot: 'anytime', freq: '3×/week', perWeek: 3, items: [
+        { id: 'legpress', name: 'Leg press', dose: '3 × 10', load: 'kg' },
+        { id: 'step',     name: 'Step-ups', dose: '3 × 10', load: 'bw+' },
+        { id: 'band',     name: 'Band hip abduction & extension', dose: '3 × 12', load: 'band' },
+        { id: 'squat',    name: 'Mini squats → squats', dose: '3 × 10', load: 'bw+' },
+        { id: 'upper',    name: 'Upper body block', dose: '20 min' },
+      ]},
+      { id: 'h3-bike-gym', needsClearance: true, clearanceKey: 'bike', icon: '🚴', name: 'Exercise bike', slot: 'anytime', freq: '3×/week', perWeek: 3, items: [
+        { id: 'bike', name: 'Stationary bike, light resistance', dose: '20–30 min' },
+      ]},
+      { id: 'h3-pool', needsClearance: true, clearanceKey: 'pool', icon: '🏊', name: 'Pool (wound healed, team approves)', slot: 'anytime', freq: '2×/week', perWeek: 2, items: [
+        { id: 'wwalk', name: 'Chest-deep water walking', dose: '10–15 min' },
+        { id: 'swim',  name: 'Gentle front crawl or backstroke (no breaststroke kick until your team says)', dose: '15–20 min' },
+      ]},
+      { id: 'h3-walk', icon: '🚶', name: 'Walking', slot: 'anytime', freq: 'daily', perWeek: 7, items: [
+        { id: 'walk', name: 'Walk outdoors — build to 30 minutes', dose: '20–30 min' },
+      ]},
+    ],
+  },
+  {
+    num: 4, name: 'Return to activity', weeks: 'Months 3–6+',
+    goals: 'Build strength and stamina for the things you enjoy. Low-impact activity — walking, cycling, swimming, golf, dancing — is encouraged. Ask your surgeon before any higher-impact or contact sport.',
+    exit: ['Everyday activities without a limp', 'Back to your chosen low-impact activities', 'Surgeon review done (often around 1 year)'],
+    sessions: [
+      { id: 'h4-gym', icon: '🏋️', name: 'Gym — strength', slot: 'anytime', freq: '2–3×/week', perWeek: 3, items: [
+        { id: 'legpress', name: 'Leg press', dose: '3 × 10', load: 'kg' },
+        { id: 'split',    name: 'Split squats', dose: '3 × 10', load: 'bw+' },
+        { id: 'step',     name: 'Step-ups, higher step', dose: '3 × 10', load: 'bw+' },
+        { id: 'rdl',      name: 'Romanian deadlifts, light', dose: '3 × 10', load: 'kg' },
+        { id: 'side',     name: 'Band side-steps', dose: '3 × 12', load: 'band' },
+        { id: 'upper',    name: 'Upper body block', dose: '20 min' },
+      ]},
+      { id: 'h4-daily', icon: '🧘', name: 'Balance & mobility', slot: 'anytime', freq: 'daily', perWeek: 7, items: [
+        { id: 'bal', name: 'Single-leg balance — eyes closed or on a cushion', dose: '3 × 30s' },
+        { id: 'mob', name: 'Gentle hip mobility, within your team’s advice', dose: '5 min' },
+      ]},
+      { id: 'h4-cardio', icon: '🚲', name: 'Cardio — walk, cycle or swim', slot: 'anytime', freq: '3×/week', perWeek: 3, items: [
+        { id: 'cardio', name: 'Your choice of low-impact cardio', dose: '30–45 min' },
+      ]},
+    ],
+  },
+];
+
+// ---------- Condition registry ----------
+// Each rehab program is one entry. Adding a new condition = writing a template plus one
+// entry here; the rest of the app (Today, plans, clearances, history) is shared.
+// phaseCutoffs: week numbers where the estimated phase steps up (the user/physio can
+// always override the phase on the Program tab).
+const CONDITIONS = {
+  achilles: {
+    id: 'achilles', label: 'Achilles tendon repair', icon: '🦶',
+    blurb: 'Surgery for a ruptured Achilles tendon',
+    sideQuestion: 'Which Achilles did you injure?', sideLabel: 'Injured Achilles',
+    painTitle: 'How’s the leg?', surgeryEvent: '🏥 Achilles repair — day zero',
+    template: ACHILLES_TEMPLATE, phaseCutoffs: [2, 6, 12, 24], sportPhase: 5,
+    sportItems: GENERIC_SPORT_ITEMS,
+    painHint: 'Rule of thumb: pain up to 5/10 is OK if it settles by morning.',
+    painHigh: '⚠️ Above 5/10 — reduce load today and see how it settles overnight.',
+    milestones: plus => [
+      { label: 'Move to boot (3 wedges)', target: plus(14), achieved: null },
+      { label: 'First swim (week 4)',     target: plus(21), achieved: null },
+      { label: 'Drop to 2 wedges',        target: plus(28), achieved: null },
+      { label: 'Drop to 1 wedge',         target: plus(42), achieved: null },
+      { label: 'Boot → shoes',       target: plus(56), achieved: null },
+    ],
+  },
+  hip: {
+    id: 'hip', label: 'Hip replacement', icon: '🦴',
+    blurb: 'Total hip replacement (arthroplasty)',
+    sideQuestion: 'Which hip was replaced?', sideLabel: 'Replaced hip',
+    painTitle: 'How’s the hip?', surgeryEvent: '🏥 Hip replacement — day zero',
+    template: HIP_TEMPLATE, phaseCutoffs: [2, 6, 12], sportPhase: 4,
+    sportItems: HIP_SPORT_ITEMS,
+    painHint: 'Rule of thumb: aching up to about 5/10 is OK if it settles within a couple of hours.',
+    painHigh: '⚠️ Above 5/10 — ease off today. Sudden severe pain, a leg that looks shorter or turned, or a swollen calf: contact your team today.',
+    milestones: plus => [
+      { label: 'First walk with frame or crutches', target: plus(1),  achieved: null },
+      { label: 'Home from hospital',                target: plus(2),  achieved: null },
+      { label: 'Wound check — clips/stitches out', target: plus(12), achieved: null },
+      { label: 'Down to one stick',                 target: plus(28), achieved: null },
+      { label: 'Six-week review with your team',    target: plus(42), achieved: null },
+      { label: 'Hip precautions lifted (if you had them)', target: plus(42), achieved: null },
+      { label: 'First swim (wound healed, team approves)', target: plus(42), achieved: null },
+      { label: 'Back to driving (team & insurer agree)',   target: plus(42), achieved: null },
+      { label: 'Walking without a stick',           target: plus(56), achieved: null },
+    ],
+  },
+};
+// Movements to avoid, by surgical approach. Shown only if the team gave precautions.
+const HIP_PRECAUTIONS = {
+  posterior: ['Don’t bend your hip past 90° — use high chairs, a raised toilet seat and a grabber for your feet',
+              'Don’t cross your legs or ankles',
+              'Don’t twist your {injured} leg inwards — keep your toes pointing forwards'],
+  anterior:  ['Don’t take big steps backwards or stretch your {injured} leg out behind you',
+              'Don’t twist your {injured} leg outwards, especially while standing'],
+  lateral:   ['Follow the list of movements to avoid that your surgical team gave you'],
+  unknown:   ['Follow the list of movements to avoid that your surgical team gave you',
+              'Not sure what they are? Ask — and until then avoid deep bending, crossing your legs and twisting the {injured} leg'],
+};
+
 // The template holds {injured}/{good} placeholders (and {Injured}, {GOOD}...); they are
 // filled in with 'left'/'right' from the side chosen on the welcome screen / Settings.
 let PROGRAM = [];
@@ -690,13 +994,13 @@ function sportSession(sp) {
     id: tkd ? 'p5-tkd' : 'p5-sport-' + sp.id,   // p5-tkd keeps old tick history & clearance date
     needsClearance: true, icon: tkd ? '🥋' : '🏅', name: sp.name + ' progression',
     slot: 'anytime', freq: 'optional', perWeek: 0,
-    items: JSON.parse(sideText(JSON.stringify(tkd ? TKD_ITEMS : GENERIC_SPORT_ITEMS))),
+    items: JSON.parse(sideText(JSON.stringify(tkd ? TKD_ITEMS : cond().sportItems))),
   };
 }
 function buildProgram() {
-  PROGRAM = JSON.parse(sideText(JSON.stringify(PROGRAM_TEMPLATE)));
-  const p5 = PROGRAM.find(p => p.num === 5);
-  getSports().forEach(sp => p5.sessions.push(sportSession(sp)));
+  PROGRAM = JSON.parse(sideText(JSON.stringify(cond().template)));
+  const sportPhase = PROGRAM.find(p => p.num === cond().sportPhase);
+  getSports().forEach(sp => sportPhase.sessions.push(sportSession(sp)));
 }
 // Existing users predate "goal sports": give them Taekwondo so nothing changes for them.
 // (New users get an empty list from the welcome screen.)
@@ -711,7 +1015,8 @@ function migrateLoads() {
 }
 function ensureSports() {
   migrateLoads();
-  if (store.get('sports', null) === null) store.set('sports', [{ id: 'taekwondo', name: 'Taekwondo', preset: 'tkd' }]);
+  if (store.get('sports', null) === null)
+    store.set('sports', conditionId() === 'achilles' ? [{ id: 'taekwondo', name: 'Taekwondo', preset: 'tkd' }] : []);
   buildProgram();
 }
 function addSport() {
@@ -742,7 +1047,10 @@ function renderSports() {
   const card = document.createElement('div');
   card.className = 'card';
   card.innerHTML = '<h2>\uD83C\uDFAF My goal sports</h2>'
-    + '<p class="muted" style="margin-bottom:8px;">Add the sports you\u2019re working back towards. Each gets an optional staged checklist in Phase 5, once your physio clears it.</p>';
+    + '<p class="muted" style="margin-bottom:8px;">Add the sports or activities you\u2019re working back towards. Each gets an optional staged checklist in Phase '
+    + cond().sportPhase + ', once your physio clears it.'
+    + (conditionId() === 'hip' ? ' Low-impact activities are encouraged after a hip replacement; ask your surgeon before high-impact or contact sport.' : '')
+    + '</p>';
   getSports().forEach(sp => {
     const row = document.createElement('div');
     row.className = 'extra-row';
@@ -768,18 +1076,19 @@ buildProgram();
 
 // ---------- Derived values ----------
 function daysPostOp() {
-  return Math.floor((new Date() - new Date(surgeryDate())) / 86400000);
+  return Math.floor((new Date() - parseDay(surgeryDate())) / 86400000);
 }
 function weekPostOp() { return Math.floor(daysPostOp() / 7) + 1; }
 function estimatedPhaseNum() {
   const week = daysPostOp() / 7;
-  if (week < 2) return 1;
-  if (week < 6) return 2;
-  if (week < 12) return 3;
-  if (week < 24) return 4;
-  return 5;
+  const cut = cond().phaseCutoffs;
+  const i = cut.findIndex(w => week < w);
+  return i === -1 ? cut.length + 1 : i + 1;
 }
-function currentPhaseNum() { return store.get('phase', estimatedPhaseNum()); }
+function currentPhaseNum() {
+  const n = store.get('phase', estimatedPhaseNum());
+  return Math.min(Math.max(n, 1), PROGRAM.length);   // guard against a phase this program lacks
+}
 function currentPhase() { return PROGRAM.find(p => p.num === currentPhaseNum()); }
 function setPhase(num) {
   if (confirm('Set Phase ' + num + ' as current?\n\nHas your physio agreed to this progression?')) {
@@ -975,7 +1284,20 @@ function skipPlan() {
 }
 
 // ---------- Daily message (stable per day, random across days) ----------
-const MESSAGES = [
+// Shared lines suit any program; each condition adds its own. The Achilles list keeps its
+// original 22-line order (3 taekwondo lines reworded in place in v2.0.1), so every other
+// date still shows the same message it always did.
+const GENERIC_MESSAGES = [
+  "Good morning, champion of the slow comeback.",
+  "Consistency beats intensity. Also, you look nice today.",
+  "Rome wasn't rebuilt in a day either.",
+  "Today's forecast: 100% chance of progress.",
+  "Every rep is a tiny promise to future-you.",
+  "Boring exercises, spectacular results. That's the deal.",
+  "Nice to see you again. Your dedication is genuinely impressive.",
+  "Another page in the comeback story. You're writing it well.",
+];
+const ACHILLES_MESSAGES = [
   "Good morning, champion of the slow comeback.",
   "Your tendon called. It says thanks for showing up.",
   "Consistency beats intensity. Also, you look nice today.",
@@ -984,21 +1306,40 @@ const MESSAGES = [
   "Great to see you. The calf raises missed you.",
   "Rome wasn't rebuilt in a day either.",
   "Today's forecast: 100% chance of progress.",
-  "Somewhere, future-you just landed a jumping kick. Keep going.",
+  "Somewhere, future-you is back doing what they love. Keep going.",
   "Tendons heal at the speed of patience. You've got both.",
-  "Small ticks today, big kicks next year.",
+  "Small ticks today, big strides next year.",
   "Achilles was a warrior. So are you — minus the fatal flaw. You have an app.",
   "Every rep is a tiny promise to future-you.",
   "The pool doesn't know it's rehab. It thinks you're just swimming.",
   "{Injured} leg's on sabbatical, but the committee still meets daily.",
   "Boring exercises, spectacular results. That's the deal.",
-  "One day this will just be a great story at the dojang.",
+  "One day this will just be a great comeback story.",
   "Show up. Tick boxes. Grow tendon. Repeat.",
   "You're not slow, you're remodelling.",
   "Nice to see you again. Your dedication is genuinely impressive.",
   "Even your {good} leg is getting stronger out of solidarity.",
   "Another page in the comeback story. You're writing it well.",
 ];
+const HIP_MESSAGES = GENERIC_MESSAGES.concat([
+  "Your new hip is the newest part of you. Show it around the block.",
+  "Every walk is a lap of honour.",
+  "The stick is temporary. The progress is permanent.",
+  "Small steps today, long walks next season.",
+  "Part engineering marvel, part sheer determination. That's you.",
+  "Glutes: the unsung heroes of hip recovery. Squeeze with pride.",
+  "Walking aid today, walking tour tomorrow.",
+  "Sit-to-stands: the squat you never knew you'd miss.",
+  "Your {injured} hip got a fresh start. So do you, every morning.",
+  "The best hip exercise is the one you actually do. Like today's.",
+]);
+const HIP_REST_MESSAGES = [
+  "Rest days let your muscles rebuild. Feet up — you've earned it.",
+  "No training today. Gentle pottering around the house still counts.",
+  "Recovery happens between sessions too. Enjoy the quiet.",
+  "Your hip is doing quiet work today. Let it.",
+];
+const MESSAGES_BY_CONDITION = { achilles: ACHILLES_MESSAGES, hip: HIP_MESSAGES };
 const REST_MESSAGES = [
   "Tendons rebuild on days off. Today's job: be a champion at doing less.",
   "No training session today \u2014 adaptation happens during rest, not just during effort.",
@@ -1012,24 +1353,16 @@ function pickForToday(arr) {
   for (let i = 0; i < k.length; i++) hash = (hash * 31 + k.charCodeAt(i)) >>> 0;
   return arr[hash % arr.length];
 }
+function restMessages() { return conditionId() === 'hip' ? HIP_REST_MESSAGES : REST_MESSAGES; }
 function dailyMessage() {
-  const k = todayKey();
-  let hash = 0;
-  for (let i = 0; i < k.length; i++) hash = (hash * 31 + k.charCodeAt(i)) >>> 0;
-  return sideText(MESSAGES[hash % MESSAGES.length]);
+  return sideText(pickForToday(MESSAGES_BY_CONDITION[conditionId()]));
 }
 
 // ---------- Milestones ----------
 function defaultMilestones() {
-  const s = new Date(surgeryDate());
+  const s = parseDay(surgeryDate());
   const plus = days => { const d = new Date(s); d.setDate(d.getDate() + days); return dateKey(d); };
-  return [
-    { label: 'Move to boot (3 wedges)', target: plus(14), achieved: null },
-    { label: 'First swim (week 4)',     target: plus(21), achieved: null },
-    { label: 'Drop to 2 wedges',        target: plus(28), achieved: null },
-    { label: 'Drop to 1 wedge',         target: plus(42), achieved: null },
-    { label: 'Boot → shoes',            target: plus(56), achieved: null },
-  ];
+  return cond().milestones(plus);
 }
 function getMilestones() {
   let m = store.get('milestones', null);
@@ -1126,7 +1459,9 @@ function render() {
   const ph = currentPhase();
   document.getElementById('today-phase').textContent = 'Phase ' + ph.num + ' · ' + ph.name;
   document.getElementById('daily-msg').textContent = dailyMessage();
+  document.getElementById('pain-title').textContent = cond().painTitle;
 
+  renderPrecautions();
   renderPlanPrompt();
   renderSessions(ph);
   renderLockedNote();
@@ -1139,6 +1474,24 @@ function render() {
   renderInputs();
 }
 
+function renderPrecautions() {
+  const box = document.getElementById('precautions-card');
+  box.innerHTML = '';
+  if (!precautionsOn()) return;
+  const list = (HIP_PRECAUTIONS[hipApproach()] || HIP_PRECAUTIONS.unknown).map(t => '<li>' + sideText(t) + '</li>').join('');
+  const card = document.createElement('div');
+  card.className = 'card prec-card';
+  card.innerHTML = '<h2>⚠️ Your hip precautions</h2>'
+    + '<ul class="compact" style="line-height:1.5;">' + list + '</ul>'
+    + '<p class="faint" style="margin-top:8px;">Your surgical team’s instructions always override this list.</p>';
+  const btn = document.createElement('button');
+  btn.className = 'btn small';
+  btn.textContent = 'My team has lifted these';
+  btn.onclick = liftPrecautions;
+  card.appendChild(btn);
+  box.appendChild(card);
+}
+
 function renderSessions(ph) {
   const ticks = store.get('ticks_' + todayKey(), {});
   const container = document.getElementById('sessions');
@@ -1149,7 +1502,7 @@ function renderSessions(ph) {
   const planned = plannableSessions(ph), plan = getPlan();
   if (planned.length && !plan.skip && planned.every(s => plan.ids[s.id]) && planned.every(s => !isScheduledToday(s))) {
     container.innerHTML = '<div class="card"><h2>\uD83D\uDE0C Rest day from training</h2><p class="muted">'
-      + pickForToday(REST_MESSAGES) + '</p></div>';
+      + pickForToday(restMessages()) + '</p></div>';
   }
 
   SLOTS.forEach(slot => {
@@ -1356,16 +1709,18 @@ function renderHistory() {
 
   const tl = document.getElementById('timeline');
   tl.innerHTML = '';
-  const surgery = new Date(surgeryDate());
+  const surgery = parseDay(surgeryDate());
   const weeksAt = s => {
-    const wk = Math.floor((new Date(s) - surgery) / (7 * 86400000));
+    const wk = Math.floor((parseDay(s) - surgery) / (7 * 86400000));
     return wk <= 0 ? 'Surgery' : 'Week ' + wk;
   };
-  const items = [{ date: surgeryDate(), label: '🏥 Achilles repair — day zero' }];
+  const items = [{ date: surgeryDate(), label: cond().surgeryEvent }];
   store.get('events', []).forEach(e => {
     if (e.type === 'phase') {
       const ph = PROGRAM.find(p => p.num === e.num);
       items.push({ date: e.date, label: '➡️ Advanced to Phase ' + e.num + ' · ' + (ph ? ph.name : '') });
+    } else if (e.type === 'note') {
+      items.push({ date: e.date, label: e.label });
     }
   });
   getMilestones().forEach(m => {
@@ -1386,9 +1741,7 @@ function renderInputs() {
     document.getElementById(k).value = sliders[k];
     document.getElementById(k + '-out').textContent = sliders[k];
   });
-  document.getElementById('pain-hint').textContent =
-    sliders.pain > 5 ? '⚠️ Above 5/10 — reduce load today and see how it settles overnight.'
-                     : 'Rule of thumb: pain up to 5/10 is OK if it settles by morning.';
+  document.getElementById('pain-hint').textContent = sliders.pain > 5 ? cond().painHigh : cond().painHint;
   const checkin = store.get('checkin_' + todayKey(), {});
   document.getElementById('steps').value = checkin.steps ?? '';
   document.getElementById('weight').value = checkin.weight != null ? toDisplay(checkin.weight) : '';
@@ -1399,6 +1752,11 @@ function renderInputs() {
   document.getElementById('surgery-date').value = surgeryDate();
   document.getElementById('user-name').value = userName();
   document.getElementById('injured-side').value = injuredSide();
+  document.getElementById('program-name').textContent = cond().icon + ' ' + cond().label;
+  document.getElementById('settings-side-label').textContent = cond().sideLabel;
+  document.getElementById('settings-hip').hidden = conditionId() !== 'hip';
+  document.getElementById('hip-approach').value = hipApproach();
+  document.getElementById('hip-precautions').value = precautionsOn() ? 'on' : 'off';
   const lb = store.get('lastBackup', null);
   document.getElementById('backup-status').textContent = lb ? 'Last backup: ' + fmtDay(lb) : 'Not backed up yet.';
   document.getElementById('app-version').textContent = 'Rehab Champ ' + APP_VERSION;
@@ -1488,7 +1846,7 @@ function sendFeedback() {
   if (!to) { status.textContent = 'Feedback isn\u2019t set up yet.'; return; }
   const note = document.getElementById('feedback-text').value.trim();
   // Attached facts are deliberately limited to app version, week and phase \u2014 no health data.
-  const info = 'Rehab Champ ' + APP_VERSION + ' \u00B7 Week ' + weekPostOp() + ' \u00B7 Phase ' + currentPhaseNum();
+  const info = 'Rehab Champ ' + APP_VERSION + ' \u00B7 ' + cond().label + ' \u00B7 Week ' + weekPostOp() + ' \u00B7 Phase ' + currentPhaseNum();
   const body = (note ? note + '\n\n' : '') + '---\n' + info;
   openMail('mailto:' + to + '?subject=' + encodeURIComponent('Rehab Champ feedback')
     + '&body=' + encodeURIComponent(body));
@@ -1554,7 +1912,7 @@ function showScreen(name) {
   window.scrollTo(0, 0);
 }
 
-if (needsWelcome()) showScreen('welcome'); else { ensureSports(); render(); }
+if (needsWelcome()) { renderConditionChoices(); showScreen('welcome'); } else { ensureSports(); render(); }
 
 // iOS keeps the app frozen in memory overnight; re-render whenever it wakes
 // so "today" is always actually today.
